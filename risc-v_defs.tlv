@@ -446,7 +446,7 @@
            error(['Unrecognized assembly % macro: %']m5_func['.'])
         ]))
         ~out
-     ], ['^:?\(\.?[a-zA-Z_][a-zA-Z_0-9(, )]*\|[0-9]+[fb]\)$'], (label), [
+     ], ['^:?\(\.?[a-zA-Z_][a-zA-Z_0-9.(, )]*\|[0-9]+[fb]\)$'], (label), [
         /Label-based target, including:
         /  - Legacy M4-style label references (starting w/ ":"), or
         /  - Named label target.
@@ -1259,7 +1259,7 @@
             ~assemble_instr(m5_mnemonic, m5_fields)
          ])
 
-      }, ['^\(\.?[a-zA-Z0-9_(, )]+\):\s*$'], (label), {
+      }, ['^\([a-zA-Z0-9_.(, )]+\):\s*$'], (label), {
 
          /
          /Label
@@ -1334,8 +1334,9 @@
          ])
          /Optional runtime shim (when a Runtime is given). The producer tags the assembly with the
          /language runtime that produced it; m5_assemble injects the matching runtime_shim_<Runtime>
-         /var from the registry below. The shim stubs the runtime entry symbols the compiler emitted
-         /calls to, mapping them to the pass/fail convention so a bare-metal program can run.
+         /var from the registry below, if there is one (C, C++ and assembly need none). The shim stubs
+         /the runtime entry symbols the compiler emitted calls to, mapping them to the pass/fail
+         /convention so a bare-metal program can run.
          ~if_null(Runtime, [''], [
             var(runtime_shim_fortran, ['
                _gfortran_set_args:
@@ -1348,8 +1349,10 @@
                _gfortran_error_stop_numeric:
                   j fail
             '])
-            ~for_each_line(m5_get(['runtime_shim_']m5_Runtime), [
-               ~assemble_capture_line()
+            ~if_var_def(['runtime_shim_']m5_Runtime, [
+               ~for_each_line(m5_get(['runtime_shim_']m5_Runtime), [
+                  ~assemble_capture_line()
+               ])
             ])
          ])
       ])
